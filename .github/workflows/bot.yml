@@ -1,0 +1,47 @@
+name: senelisbot
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: senelisbot
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Get the bot client and the engine
+        run: |
+          git clone --depth 1 https://github.com/lichess-bot-devs/lichess-bot.git bot
+          pip install -r bot/requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq stockfish
+          mkdir -p bot/engines
+          ln -sf "$(command -v stockfish)" bot/engines/stockfish
+          ./bot/engines/stockfish --version | head -1
+
+      - name: Configure
+        env:
+          LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          token = os.environ["LICHESS_BOT_TOKEN"]
+          if not token:
+              raise SystemExit("LICHESS_BOT_TOKEN secret is missing")
+          cfg = open("config.yml").read().replace("__TOKEN__", token)
+          open("bot/config.yml", "w").write(cfg)
+          PY
+
+      - name: Play
+        run: cd bot && python lichess-bot.py
