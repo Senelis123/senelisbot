@@ -1,0 +1,74 @@
+# lichess-bot configuration for SenelisBot.
+# The token is injected by the workflow from the LICHESS_BOT_TOKEN secret.
+token: "__TOKEN__"
+url: "https://lichess.org/"
+
+engine:
+  dir: "./engines"
+  name: "stockfish"
+  protocol: "uci"
+  ponder: false
+  draw_or_resign:
+    resign_enabled: false
+    offer_draw_enabled: true
+    offer_draw_score: 0
+    offer_draw_moves: 12
+    offer_draw_pieces: 10
+  uci_options:
+    Move Overhead: 100
+    Threads: 1
+    Hash: 128
+    UCI_LimitStrength: true
+    UCI_Elo: 1900
+    UCI_ShowWDL: true
+
+abort_time: 30
+fake_think_time: false
+rate_limiting_delay: 0
+move_overhead: 2000
+max_takebacks_accepted: 0
+quit_after_all_games_finish: false
+
+correspondence:
+  move_time: 60
+  checkin_period: 300
+  disconnect_time: 150
+  ponder: false
+
+challenge:
+  concurrency: 1
+  games_reserved_for_humans: 0
+  sort_by: "best"
+  preference: "human"
+  accept_bot: true
+  only_bot: false
+  max_increment: 10
+  min_increment: 0
+  max_base: 1200
+  min_base: 180
+  max_days: 14
+  variants:
+    standard:
+      allow: true
+    chess960:
+      allow: false
+    fromPosition:
+      allow: false
+    kingOfTheHill:
+      allow: false
+    threeCheck:
+      allow: false
+    antichess:
+      allow: false
+    atomic:
+      allow: false
+    horde:
+      allow: false
+    racingKings:
+      allow: false
+    crazyhouse:
+      allow: false
+
+matchmaking:
+  allow_matchmaking: false
+  challenge_timeout: 30
