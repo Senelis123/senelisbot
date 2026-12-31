@@ -48,23 +48,4 @@ challenge:
   min_base: 180
   max_days: 14
   variants:
-    standard:
-      allow: true
-    chess960:
-      allow: false
-    fromPosition:
-      allow: false
-    kingOfTheHill:
-      allow: false
-    threeCheck:
-      allow: false
-    antichess:
-      allow: false
-    atomic:
-      allow: false
-    horde:
-      allow: false
-    racingKings:
-      allow: false
-    crazyhouse:
-      allow: false
+    - standard
