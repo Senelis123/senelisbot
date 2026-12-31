@@ -46,4 +46,15 @@ jobs:
           PY
 
       - name: Play
-        run: cd bot && python lichess-bot.py
+        run: |
+          set +e
+          cd bot
+          python lichess-bot.py 2>&1 | tee /tmp/bot.log
+          echo "exit=$?" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '```'
+            tail -40 /tmp/bot.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # keep the job alive for the rest of the window if the bot exited early
+          sleep 5
