@@ -68,7 +68,3 @@ challenge:
       allow: false
     crazyhouse:
       allow: false
-
-matchmaking:
-  allow_matchmaking: false
-  challenge_timeout: 30
