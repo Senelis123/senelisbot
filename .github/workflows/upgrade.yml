@@ -1,0 +1,20 @@
+name: upgrade-to-bot
+
+# One-off: upgrades the account to a Lichess BOT account.
+# The upgrade is irreversible and only works on an account that has never played a game.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Upgrade the account to BOT
+        env:
+          TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
+        run: |
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST https://lichess.org/api/bot/account/upgrade -H "Authorization: Bearer $TOKEN")
+          echo "HTTP status: $code"
+          cat /tmp/out.json
+          echo
+          test "$code" = "200"
