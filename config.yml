@@ -52,12 +52,14 @@ matchmaking:
   allow_during_games: false
   challenge_variant: "random"
   challenge_timeout: 5
+  # Blitz only. Bullet gives our engine about 1.5s a move, which it cannot use well, and the
+  # first two games after the engine switch were both lost inside 31 moves at 60+2.
   challenge_initial_time:
-    - 60
     - 180
+    - 300
   challenge_increment:
-    - 1
     - 2
+    - 3
   # a brand-new bot is provisionally rated 3000, so the default 300-point window would match
   # almost nobody; this effectively disables the rating filter
   opponent_rating_difference: 3000
