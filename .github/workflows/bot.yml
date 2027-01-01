@@ -1,0 +1,85 @@
+name: senelisbot
+
+# Every 2 hours a fresh run is queued; the concurrency group is serial, so the queued run
+# starts the moment the current one hits its 350-minute cap instead of waiting for a
+# delayed 6-hourly slot. Push to main and manual dispatch also start a run.
+on:
+  schedule:
+    - cron: "7 */2 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: senelisbot
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Get the bot client
+        run: |
+          git clone --depth 1 https://github.com/lichess-bot-devs/lichess-bot.git bot
+          pip install -r bot/requirements.txt
+          chmod +x engine/senelisengine
+          python3 -c "import chess; print('python-chess', chess.__version__)"
+
+      - name: Configure
+        env:
+          LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          token = os.environ["LICHESS_BOT_TOKEN"]
+          if not token:
+              raise SystemExit("LICHESS_BOT_TOKEN secret is missing")
+          cfg = open("config.yml").read().replace("__TOKEN__", token)
+          open("bot/config.yml", "w").write(cfg)
+          PY
+
+      - name: Play
+        run: |
+          set +e
+          cd bot
+          : > /tmp/bot.log
+          deadline=$(( $(date +%s) + 330 * 60 ))
+          attempt=0
+          fast=0
+          code=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            attempt=$((attempt + 1))
+            start=$(date +%s)
+            remaining=$(( deadline - start ))
+            [ "$remaining" -lt 60 ] && break
+            echo "=== attempt $attempt starting $(date -u) (${remaining}s left) ===" >> /tmp/bot.log
+            timeout "$remaining" python lichess-bot.py >> /tmp/bot.log 2>&1
+            code=$?
+            ran=$(( $(date +%s) - start ))
+            echo "=== attempt $attempt exited code=$code after ${ran}s ===" >> /tmp/bot.log
+            [ $(( $(date +%s) + 60 )) -ge "$deadline" ] && break
+            if [ "$ran" -lt 120 ]; then
+              fast=$((fast + 1))
+              if [ "$fast" -ge 8 ]; then
+                echo "=== 8 quick failures in a row, giving up this window ===" >> /tmp/bot.log
+                break
+              fi
+              sleep 120
+            else
+              fast=0
+              sleep 20
+            fi
+          done
+          echo "attempts=$attempt last_exit=$code" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '```'
+            tail -40 /tmp/bot.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
