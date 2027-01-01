@@ -49,3 +49,26 @@ challenge:
   max_days: 14
   variants:
     - standard
+
+# Matchmaking: challenge other bots on our own so the account actually plays games.
+# Lichess only gives bots games they are challenged to, and nobody challenges a new bot.
+# The full block is spelled out because a partial matchmaking block crashes the client at
+# construction (the 2026-12-31 build died that way three times).
+matchmaking:
+  allow_matchmaking: true
+  allow_during_games: false
+  challenge_variant: "random"
+  challenge_timeout: 5
+  challenge_initial_time:
+    - 60
+    - 180
+  challenge_increment:
+    - 1
+    - 2
+  # a brand-new bot is provisionally rated 3000, so the default 300-point window would match
+  # almost nobody; this effectively disables the rating filter
+  opponent_rating_difference: 3000
+  rating_preference: "none"
+  challenge_mode: "rated"
+  challenge_filter: none
+  include_challenge_block_list: false
