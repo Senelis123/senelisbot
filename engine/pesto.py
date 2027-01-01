@@ -138,17 +138,35 @@ PHASE_W = {chess.PAWN: 0, chess.KNIGHT: 1, chess.BISHOP: 1, chess.ROOK: 2, chess
 PHASE_MAX = 24
 
 
+# Precomputed per-square piece-square values (fast path: no Piece objects, no dict).
+_MG_SQ = {pt: [MG_VALUE[pt - 1] + MG[pt][chess.square_mirror(sq)] for sq in range(64)] for pt in MG}
+_EG_SQ = {pt: [EG_VALUE[pt - 1] + EG[pt][chess.square_mirror(sq)] for sq in range(64)] for pt in EG}
+_MG_SQ_B = {pt: [MG_VALUE[pt - 1] + MG[pt][sq] for sq in range(64)] for pt in MG}
+_EG_SQ_B = {pt: [EG_VALUE[pt - 1] + EG[pt][sq] for sq in range(64)] for pt in EG}
+_PHASE_ORDER = (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING)
+
+
 def pesto_eval(board):
     mg = 0
     eg = 0
     phase = 0
-    for sq, piece in board.piece_map().items():
-        idx = chess.square_mirror(sq) if piece.color == chess.WHITE else sq
-        pt = piece.piece_type
-        phase += PHASE_W[pt]
-        sign = 1 if piece.color == chess.WHITE else -1
-        mg += sign * (MG_VALUE[pt - 1] + MG[pt][idx])
-        eg += sign * (EG_VALUE[pt - 1] + EG[pt][idx])
+    for pt in _PHASE_ORDER:
+        w = board.pieces(pt, chess.WHITE)
+        if w:
+            mgw = _MG_SQ[pt]
+            egw = _EG_SQ[pt]
+            phase += PHASE_W[pt] * len(w)
+            for sq in w:
+                mg += mgw[sq]
+                eg += egw[sq]
+        b = board.pieces(pt, chess.BLACK)
+        if b:
+            mgb = _MG_SQ_B[pt]
+            egb = _EG_SQ_B[pt]
+            phase += PHASE_W[pt] * len(b)
+            for sq in b:
+                mg -= mgb[sq]
+                eg -= egb[sq]
     if phase > PHASE_MAX:
         phase = PHASE_MAX
     score = (mg * phase + eg * (PHASE_MAX - phase)) // PHASE_MAX

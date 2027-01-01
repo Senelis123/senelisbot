@@ -229,7 +229,9 @@ class ABEngine:
             alpha = stand
         if qdepth <= 0:
             return alpha
-        caps = [m for m in board.legal_moves if board.is_capture(m) or m.promotion]
+        caps = [m for m in board.generate_pseudo_legal_moves()
+                if m.promotion or board.is_capture(m)]
+        caps = [m for m in caps if board.is_legal(m)]
         if not caps:
             return alpha
         # delta pruning: a capture that cannot lift the score past alpha is not worth a node
@@ -267,7 +269,7 @@ class ABEngine:
             import time as _t
             if _t.time() > self.deadline:
                 raise StopSearch()
-        moves = list(board.legal_moves)
+        moves = list(board.generate_pseudo_legal_moves())
         if not moves:
             return (-MATE + ply) if board.is_check() else 0
         if depth <= 0:
@@ -286,9 +288,13 @@ class ABEngine:
         moves = self.order(board, moves, ply)
         best = -MATE - 1
         first = True
+        legal = 0
         for m in moves:
             board.push(m)
             try:
+                if board.was_into_check():
+                    continue
+                legal += 1
                 if first:
                     score = -self.negamax(board, depth - 1, -beta, -alpha, ply + 1)
                     first = False
@@ -308,6 +314,8 @@ class ABEngine:
                     if m not in k:
                         self.killers[ply] = (m, k[0] if k else None)
                 break
+        if legal == 0:
+            return (-MATE + ply) if board.is_check() else 0
         return best
 
     def best_move_timed(self, board, budget_s=0.1, max_depth=8):

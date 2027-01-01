@@ -34,7 +34,13 @@ class UCI:
                 inc = int(params.get("winc", params.get("binc", 0))) / 1000.0
                 # bullet-safe: a small share of what is left plus most of the increment,
                 # capped so a single move can never eat the clock
-                budget = max(0.03, min(left / 50.0 + inc * 0.5, left * 0.08, 1.5))
+                # A longer game gets a bigger per-move cap. In this engine depth is worth more
+                # than anything else (it reaches only ~3 plies in a middlegame at 1.5s), so at
+                # 180s+ it may spend up to 3s a move; the left/50 and left*0.08 terms still
+                # shrink the budget as the clock drops, so it cannot flag.
+                base = max(times)
+                cap = 1.5 if base < 120 else 3.0
+                budget = max(0.03, min(left / 50.0 + inc * 0.5, left * 0.08, cap))
         if "depth" in params:
             self.engine.depth = int(params["depth"])
             mv, _ = self.engine.best_move(self.board)
