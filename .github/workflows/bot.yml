@@ -1,10 +1,8 @@
 name: senelisbot
 
-# Two things matter here:
-#  - every 2 hours a fresh run is queued; the concurrency group is serial, so the
-#    queued run starts the moment the current one hits its 350-minute cap instead of
-#    waiting for a delayed 6-hourly slot (2027-01-01: 3h35m offline between runs).
-#  - any push to main, and manual dispatch.
+# Every 2 hours a fresh run is queued; the concurrency group is serial, so the queued run
+# starts the moment the current one hits its 350-minute cap instead of waiting for a
+# delayed 6-hourly slot. Push to main and manual dispatch also start a run.
 on:
   schedule:
     - cron: "7 */2 * * *"
@@ -27,15 +25,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Get the bot client and the engine
+      - name: Get the bot client
         run: |
           git clone --depth 1 https://github.com/lichess-bot-devs/lichess-bot.git bot
           pip install -r bot/requirements.txt
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq stockfish
-          mkdir -p bot/engines
-          ln -sf "$(command -v stockfish)" bot/engines/stockfish
-          ./bot/engines/stockfish --version | head -1
+          chmod +x engine/senelisengine
+          python3 -c "import chess; print('python-chess', chess.__version__)"
 
       - name: Configure
         env:
@@ -70,7 +65,6 @@ jobs:
             ran=$(( $(date +%s) - start ))
             echo "=== attempt $attempt exited code=$code after ${ran}s ===" >> /tmp/bot.log
             [ $(( $(date +%s) + 60 )) -ge "$deadline" ] && break
-            # a quick exit means the bot fell over: back off, then try again
             if [ "$ran" -lt 120 ]; then
               fast=$((fast + 1))
               if [ "$fast" -ge 8 ]; then
