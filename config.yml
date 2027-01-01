@@ -60,9 +60,10 @@ matchmaking:
   challenge_increment:
     - 2
     - 3
-  # a brand-new bot is provisionally rated 3000, so the default 300-point window would match
-  # almost nobody; this effectively disables the rating filter
-  opponent_rating_difference: 3000
+  # The window was wide open (3000) while the bot was provisionally rated 3000 and could not
+  # find anyone. The rating has now settled (blitz ~1750), so 500 points puts it against
+  # opponents near its own level instead of bots it cannot beat.
+  opponent_rating_difference: 500
   rating_preference: "none"
   challenge_mode: "rated"
   challenge_filter: none
