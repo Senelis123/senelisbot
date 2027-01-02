@@ -17,7 +17,9 @@ engine:
 
 abort_time: 30
 fake_think_time: false
-rate_limiting_delay: 0
+# Lichess rate-limits challenge creation and put the account in a 600s penalty loop after
+# ~50 games on 2027-01-02 (bot_is_rate_limited: True). Pace every API request.
+rate_limiting_delay: 3000
 move_overhead: 2000
 max_takebacks_accepted: 0
 quit_after_all_games_finish: false
@@ -51,7 +53,9 @@ matchmaking:
   allow_matchmaking: true
   allow_during_games: false
   challenge_variant: "random"
-  challenge_timeout: 5
+  # Wait longer for a challenge to be accepted instead of cancelling and creating another:
+# every cancelled challenge counts against the same limit.
+  challenge_timeout: 20
   # Blitz only. Bullet gives our engine about 1.5s a move, which it cannot use well, and the
   # first two games after the engine switch were both lost inside 31 moves at 60+2.
   challenge_initial_time:
