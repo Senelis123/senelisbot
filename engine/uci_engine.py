@@ -41,13 +41,23 @@ class UCI:
                 base = max(times)
                 cap = 1.5 if base < 120 else 3.0
                 budget = max(0.03, min(left / 50.0 + inc * 0.5, left * 0.08, cap))
-        if "depth" in params:
-            self.engine.depth = int(params["depth"])
-            mv, _ = self.engine.best_move(self.board)
-        else:
-            budget = budget if budget else 0.5
-            mv, _ = self.engine.best_move_timed(self.board, budget_s=budget)
-        if mv is None:
+        # A search that raises must never kill the game: the bot is unattended for hours, so
+        # fall back to a legal move and say so on stderr.
+        mv = None
+        try:
+            if "depth" in params:
+                self.engine.depth = int(params["depth"])
+                mv, _ = self.engine.best_move(self.board)
+            else:
+                budget = budget if budget else 0.5
+                mv, _ = self.engine.best_move_timed(self.board, budget_s=budget)
+        except Exception as exc:
+            import traceback
+            traceback.print_exc(file=sys.stderr)
+            sys.stderr.write(f"search failed, playing a legal move: {exc}\n")
+            sys.stderr.flush()
+            mv = None
+        if mv is None or mv not in self.board.legal_moves:
             mv = next(iter(self.board.legal_moves), None)
         sys.stdout.write(f"bestmove {mv.uci() if mv else '0000'}\n")
         sys.stdout.flush()
