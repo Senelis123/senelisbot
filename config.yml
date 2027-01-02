@@ -61,9 +61,9 @@ matchmaking:
     - 2
     - 3
   # The window was wide open (3000) while the bot was provisionally rated 3000 and could not
-  # find anyone. The rating has now settled (blitz ~1750), so 500 points puts it against
-  # opponents near its own level instead of bots it cannot beat.
-  opponent_rating_difference: 500
+  # find anyone. The rating is still falling, and 500 followed it too slowly (a 471-point gap
+  # was still being matched), so 300 keeps it closer to opponents it can actually beat.
+  opponent_rating_difference: 300
   rating_preference: "none"
   challenge_mode: "rated"
   challenge_filter: none
